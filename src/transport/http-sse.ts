@@ -53,11 +53,11 @@ export async function startHttpTransport(
       };
 
       await server.connect(transport);
+      await transport.handleRequest(req, res, req.body);
 
+      // Session ID is assigned during handleRequest, so store it after
       const sid = transport.sessionId;
       if (sid) transports.set(sid, transport);
-
-      await transport.handleRequest(req, res, req.body);
       return;
     }
 

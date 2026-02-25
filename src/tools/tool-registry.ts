@@ -179,7 +179,15 @@ function registerAuthTool(
     async (args) => {
       switch (args.action) {
         case 'authorize': {
-          const { url } = await oauthManager.startAuthFlow();
+          const { url, state } = await oauthManager.startAuthFlow();
+
+          // Start the callback server in the background to capture the OAuth redirect
+          oauthManager.waitForAuthorizationAndExchange(state).then(() => {
+            console.error('[bling-mcp] OAuth authorization successful — tokens stored.');
+          }).catch((err) => {
+            console.error('[bling-mcp] OAuth authorization failed:', err instanceof Error ? err.message : err);
+          });
+
           return {
             content: [
               {
@@ -188,7 +196,8 @@ function registerAuthTool(
                   'OAuth authorization required.',
                   `Please open this URL in your browser:\n${url}`,
                   '',
-                  'After authorizing, the server will automatically receive the callback.',
+                  `Callback server listening on ${oauthManager.callbackUrl}`,
+                  'After authorizing in the browser, use bling_auth { action: "status" } to confirm.',
                 ].join('\n'),
               },
             ],

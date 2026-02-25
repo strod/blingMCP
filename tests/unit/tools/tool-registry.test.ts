@@ -28,7 +28,7 @@ function createMockOAuth(): OAuthManager {
   return {
     getValidAccessToken: vi.fn().mockResolvedValue('mock-token'),
     startAuthFlow: vi.fn().mockResolvedValue({ url: 'https://auth.bling.com/authorize?...', state: 'abc' }),
-    waitForAuthorizationAndExchange: vi.fn(),
+    waitForAuthorizationAndExchange: vi.fn().mockResolvedValue(undefined),
     exchangeCode: vi.fn(),
     revokeTokens: vi.fn(),
     isAuthenticated: vi.fn().mockResolvedValue(true),
