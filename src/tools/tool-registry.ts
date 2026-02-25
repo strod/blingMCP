@@ -12,11 +12,14 @@ import {
 /**
  * Registers all Bling domain tools (18) plus the bling_auth meta-tool
  * with the MCP server.
+ *
+ * When oauthManager is null (external auth mode), bling_auth only
+ * exposes a "status" action showing rate limit usage.
  */
 export function registerAllTools(
   server: McpServer,
   client: BlingClient,
-  oauthManager: OAuthManager,
+  oauthManager: OAuthManager | null,
 ): void {
   const dispatcher = new ToolDispatcher(client);
 
@@ -25,8 +28,12 @@ export function registerAllTools(
     registerDomainTool(server, toolDef, dispatcher);
   }
 
-  // Register the special bling_auth tool
-  registerAuthTool(server, oauthManager, client);
+  // Register the auth tool (full OAuth flow or status-only)
+  if (oauthManager) {
+    registerAuthTool(server, oauthManager, client);
+  } else {
+    registerExternalAuthTool(server, client);
+  }
 }
 
 // ─── Domain tool registration ────────────────────────────────────────
@@ -247,6 +254,44 @@ function registerAuthTool(
             ],
           };
       }
+    },
+  );
+}
+
+// ─── External auth tool (status-only) ────────────────────────────────
+
+function registerExternalAuthTool(
+  server: McpServer,
+  client: BlingClient,
+): void {
+  const authShape = {
+    action: z.enum(['status']).describe(
+      'status: check rate limit usage (auth managed externally)',
+    ),
+  };
+
+  server.tool(
+    'bling_auth',
+    'Check Bling API status. Authentication is managed externally via environment variable — no OAuth flow needed.',
+    authShape,
+    async () => {
+      const usage = client.getRateLimitUsage();
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                authMode: 'external',
+                authenticated: true,
+                rateLimitUsage: usage,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
     },
   );
 }

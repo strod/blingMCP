@@ -2,6 +2,7 @@ import * as crypto from 'node:crypto';
 import axios from 'axios';
 import * as jwt from 'jsonwebtoken';
 import type { OAuthConfig, OAuthTokenResponse, TokenSet } from './types.js';
+import type { TokenProvider } from './token-provider.js';
 import { TokenStore } from './token-store.js';
 import { CallbackServer } from './callback-server.js';
 
@@ -9,7 +10,7 @@ const TOKEN_REFRESH_BUFFER_SECONDS = 300; // Refresh if token expires within 5 m
 const TOKEN_ENDPOINT = 'https://api.bling.com.br/Api/v3/oauth/token';
 const AUTHORIZE_ENDPOINT = 'https://bling.com.br/Api/v3/oauth/authorize';
 
-export class OAuthManager {
+export class OAuthManager implements TokenProvider {
   private refreshPromise: Promise<TokenSet> | null = null;
   private cachedTokens: TokenSet | null = null;
   private callbackServer: CallbackServer;

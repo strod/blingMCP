@@ -1,5 +1,5 @@
 import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import type { OAuthManager } from '../auth/oauth-manager.js';
+import type { TokenProvider } from '../auth/token-provider.js';
 import { BlingRateLimiter } from './rate-limiter.js';
 import { BlingApiError, ErrorMapper } from './error-mapper.js';
 import { createRetryInterceptor } from './retry.js';
@@ -16,7 +16,7 @@ export class BlingClient {
   private readonly errorMapper: ErrorMapper;
 
   constructor(
-    private readonly oauthManager: OAuthManager,
+    private readonly tokenProvider: TokenProvider,
     private readonly rateLimiter: BlingRateLimiter,
     apiBaseUrl: string,
   ) {
@@ -71,7 +71,7 @@ export class BlingClient {
   private setupInterceptors(): void {
     // Request interceptor: Auth
     this.axios.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
-      const token = await this.oauthManager.getValidAccessToken();
+      const token = await this.tokenProvider.getValidAccessToken();
       config.headers.set('Authorization', `Bearer ${token}`);
       return config;
     });
