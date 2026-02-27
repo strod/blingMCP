@@ -94,7 +94,7 @@ describe('ErrorMapper', () => {
       expect(result.content[0]!.text).toContain('Try again');
     });
 
-    it('should include field details when present', () => {
+    it('should include field details when present (legacy format)', () => {
       const body: BlingErrorBody = {
         error: {
           type: 'VALIDATION_ERROR',
@@ -109,6 +109,24 @@ describe('ErrorMapper', () => {
       const result = mapper.toMcpError(400, body);
       expect(result.content[0]!.text).toContain('nome: Campo obrigatório');
       expect(result.content[0]!.text).toContain('preco: Deve ser positivo');
+    });
+
+    it('should include field details in Bling API v3 format (code, msg, element)', () => {
+      const body: BlingErrorBody = {
+        error: {
+          type: 'VALIDATION_ERROR',
+          message: 'Não foi possível salvar o contato',
+          description: 'O contato não pode ser salvo, pois ocorreram problemas em sua validação.',
+          fields: [
+            { code: 49, msg: 'O campo CPF/CNPJ é inválido', element: 'cpf_cnpj', namespace: '' },
+            { code: 30, msg: 'O campo e-mail é obrigatório', element: 'email' },
+          ],
+        },
+      };
+
+      const result = mapper.toMcpError(400, body);
+      expect(result.content[0]!.text).toContain('cpf_cnpj: O campo CPF/CNPJ é inválido');
+      expect(result.content[0]!.text).toContain('email: O campo e-mail é obrigatório');
     });
 
     it('should handle unknown error body gracefully', () => {

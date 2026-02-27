@@ -1,9 +1,20 @@
+/** Bling API v3 returns fields as { code, msg, element, namespace } */
+interface BlingFieldError {
+  code?: number;
+  msg?: string;
+  element?: string;
+  namespace?: string;
+  // Legacy/alternative format
+  name?: string;
+  message?: string;
+}
+
 export interface BlingErrorBody {
   error: {
     type: string;
     message: string;
     description?: string;
-    fields?: Array<{ name: string; message: string }>;
+    fields?: BlingFieldError[];
     limit?: number;
     period?: string;
   };
@@ -70,7 +81,7 @@ export class ErrorMapper {
     type: string,
     message: string,
     description: string | null,
-    fields: Array<{ name: string; message: string }> | null,
+    fields: BlingFieldError[] | null,
   ): McpErrorContent {
     const hint = ERROR_HINTS[type] ?? 'Check the Bling API documentation for this error type.';
 
@@ -82,7 +93,11 @@ export class ErrorMapper {
     if (fields && fields.length > 0) {
       text += `Fields:\n`;
       for (const field of fields) {
-        text += `  - ${field.name}: ${field.message}\n`;
+        // Bling API v3 format: { code, msg, element, namespace }
+        // Legacy/alternative format: { name, message }
+        const fieldName = field.element ?? field.name ?? 'unknown';
+        const fieldMsg = field.msg ?? field.message ?? 'unknown';
+        text += `  - ${fieldName}: ${fieldMsg}\n`;
       }
     }
     text += `Hint: ${hint}`;
